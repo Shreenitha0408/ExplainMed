@@ -48,3 +48,14 @@ def test_ece_perfectly_calibrated():
     p = np.repeat([0.2, 0.8], 1000)
     y = np.concatenate([np.r_[np.ones(200), np.zeros(800)], np.r_[np.ones(800), np.zeros(200)]])
     assert expected_calibration_error(y, p) < 1e-9
+
+
+def test_auto_category_order():
+    from explainmed.audit import auto_category
+    cam = np.zeros((10, 10)); cam[5, 5] = 1
+    lung = np.zeros((10, 10), bool); lung[3:8, 3:8] = True
+    box = np.zeros((10, 10), bool); box[5, 5] = True
+    assert auto_category(cam, lung, box) == "A_on_target"
+    assert auto_category(cam, lung, None) == "B_in_lung"
+    cam2 = np.zeros((10, 10)); cam2[0, 0] = 1
+    assert auto_category(cam2, lung, box) == "C_outside_lung"

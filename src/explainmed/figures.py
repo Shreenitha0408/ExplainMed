@@ -91,7 +91,7 @@ def fig_localisation(audit: Path, out: Path):
     ax.set_xticks(range(len(metrics)), [m[1] for m in metrics])
     ax.set(ylim=(0, 1), ylabel="Score (mean, 95% CI)",
            title=f"Agreement with radiologist boxes (n = {loc['n_positive_images']} positive test images)")
-    ax.legend(ncol=5, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.14))
+    ax.legend(ncol=3, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.16))
     fig.savefig(out / "fig3_localisation.png"); plt.close(fig)
 
 
@@ -106,8 +106,7 @@ def fig_anatomy(audit: Path, out: Path):
             if o in bo:
                 _bar_ci(ax, i + (j - 0.5) * w, bo[o]["energy_in_lungs"], col, name if i == 0 else None, w)
     ch = an["chance_energy_in_lungs"]["value"]
-    ax.axhline(ch, color=INK, ls=":", lw=1.5)
-    ax.text(len(order) - 0.5, ch + 0.02, f"uniform-map chance ({ch:.2f})", ha="right", fontsize=8, color=MUTED)
+    ax.axhline(ch, color=INK, ls=":", lw=1.5, label=f"Uniform map (chance, {ch:.2f})")
     ax.set_xticks(range(4), ["True positive", "False negative", "False positive", "True negative"])
     ax.set(ylim=(0, 1), ylabel="Saliency mass inside lungs",
            title=f"Is the model looking at the lungs? (n = {an['n_images']} test images)")
@@ -126,9 +125,9 @@ def fig_shortcuts(audit: Path, out: Path):
     for i, k in enumerate(["original", "only_lungs", "lungs_occluded"]):
         _bar_ci(ax, i, occ[k]["auroc"], [BLUE, AQUA, ORANGE][i], None, 0.6)
         ax.text(i, occ[k]["auroc"]["hi"] + 0.02, f"{occ[k]['auroc']['value']:.3f}", ha="center", fontsize=9, color=INK)
-    ax.axhline(0.5, color=INK, ls=":", lw=1.5); ax.text(2.45, 0.51, "chance", ha="right", fontsize=8, color=MUTED)
+    ax.axhline(0.5, color=INK, ls=":", lw=1.5)
     ax.set_xticks(range(3), [labels[k] for k in ["original", "only_lungs", "lungs_occluded"]])
-    ax.set(ylim=(0.3, 1.05), ylabel="Test AUROC (95% CI)", title="Lung-occlusion test")
+    ax.set(ylim=(0.3, 1.05), ylabel="Test AUROC (95% CI); dotted = chance", title="Lung-occlusion test")
     v = s["view"]
     ax = axes[1]
     names = ["Model,\nall films", "Model,\nAP films only", "Model,\nPA films only", "View alone\n(no image)"]
@@ -206,15 +205,45 @@ def fig_gallery(audit: Path, data: Path, out: Path, n: int = 5):
     fig.tight_layout(); fig.savefig(out / "fig7_gallery.png", dpi=130); plt.close(fig)
 
 
+def fig_external_gallery(audit: Path, out: Path, ext_data: Path, n: int = 6):
+    """Grad-CAM on the external (paediatric) images: internal vs external attention."""
+    if not (audit / "external_per_image.csv").exists():
+        return
+    thr = _j(audit / "metrics.json")["threshold_from_val"]
+    e = pd.read_csv(audit / "external_per_image.csv")
+    z = np.load(audit / "external_cams.npz", allow_pickle=True)
+    idx = {p: i for i, p in enumerate(z["ids"])}
+    rows = [("External true positive", e[(e.label == 1) & (e.prob >= thr)]),
+            ("External false negative", e[(e.label == 1) & (e.prob < thr)])]
+    fig, axes = plt.subplots(2, n, figsize=(2.0 * n, 4.6))
+    for r, (title, df) in enumerate(rows):
+        df = df.sample(min(n, len(df)), random_state=2)
+        for c in range(n):
+            ax = axes[r, c]; ax.axis("off")
+            if c >= len(df):
+                continue
+            row = df.iloc[c]
+            gray = cv2.resize(cv2.imread(str(ext_data / "images" / f"{row.patientId}.png"), 0), (224, 224))
+            cam = cv2.resize(z["gradcam"][idx[row.patientId]].astype(np.float32), (224, 224))
+            ax.imshow(overlay(gray, cam))
+            ax.set_title(f"p={row.prob:.2f} · lungs {row.energy_in_lungs:.0%}", fontsize=7, color=MUTED)
+        axes[r, 0].text(-0.08, 0.5, title, transform=axes[r, 0].transAxes, rotation=90, ha="right",
+                        va="center", fontsize=8, color=INK)
+    fig.suptitle("Grad-CAM under domain shift: Kermany paediatric test set", fontsize=10)
+    fig.tight_layout(); fig.savefig(out / "fig8_external_gallery.png", dpi=130); plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--audit", required=True)
     ap.add_argument("--data", required=True)
+    ap.add_argument("--external-data", default="data/kermany256")
     a = ap.parse_args()
     audit, data = Path(a.audit), Path(a.data)
     out = audit / "figures"; out.mkdir(exist_ok=True)
     fig_roc(audit, out); fig_calibration(audit, out); fig_localisation(audit, out); fig_anatomy(audit, out)
     fig_shortcuts(audit, out); fig_sanity(audit, data, out); fig_gallery(audit, data, out)
+    fig_external_gallery(audit, out, Path(a.external_data))
     print("figures in", out)
 
 

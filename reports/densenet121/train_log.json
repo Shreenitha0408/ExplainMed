@@ -1,0 +1,57 @@
+{
+  "config": {
+    "data_dir": "data/rsna256",
+    "out_dir": "runs/densenet121",
+    "arch": "densenet121",
+    "pretrained": true,
+    "img_size": 224,
+    "batch_size": 32,
+    "epochs": 5,
+    "lr": 0.0003,
+    "weight_decay": 0.0001,
+    "warmup_epochs": 0.25,
+    "num_workers": 0,
+    "seed": 42,
+    "freeze": [
+      "conv0",
+      "norm0",
+      "denseblock1",
+      "transition1",
+      "denseblock2",
+      "transition2"
+    ]
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.7780602531408568,
+      "val_auroc": 0.8789826041381401,
+      "seconds": 1067.1846470832825
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.684541372042373,
+      "val_auroc": 0.8781753400483788,
+      "seconds": 883.26975274086
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.627461840777209,
+      "val_auroc": 0.8775632779927225,
+      "seconds": 828.6593749523163
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.536655303033302,
+      "val_auroc": 0.8754328587230641,
+      "seconds": 842.2545282840729
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.449506232300917,
+      "val_auroc": 0.8707219114640796,
+      "seconds": 839.8115828037262
+    }
+  ],
+  "best_val_auroc": 0.8789826041381401
+}
