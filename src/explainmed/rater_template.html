@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExplainMed Rating Sheet</title>
+<style>
+  :root { --bg:#fafafa; --card:#ffffff; --ink:#191919; --muted:#666; --line:#e2e2e2; --accent:#257de0; --sel:#e8f1fc; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#121212; --card:#1d1d1d; --ink:#efefef; --muted:#9c9c9c; --line:#333; --accent:#338ced; --sel:#1b2a3d; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; flex:1 1 auto; }
+  .progress { color:var(--muted); font-variant-numeric:tabular-nums; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  details.rubric { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:16px; }
+  .case { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:16px; }
+  .case h2 { font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:600; }
+  .imgs { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .imgs img { width:100%; height:auto; border-radius:6px; display:block; }
+  .imgs figcaption { font-size:12px; color:var(--muted); margin-top:4px; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin-top:12px; }
+  .opts label { border:1px solid var(--line); border-radius:8px; padding:8px 10px; cursor:pointer; font-size:13px; display:flex; gap:8px; }
+  .opts label:has(input:checked) { border-color:var(--accent); background:var(--sel); }
+  .feats { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:13px; color:var(--muted); }
+  textarea { width:100%; margin-top:8px; font:inherit; font-size:13px; border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:var(--bg); color:var(--ink); }
+  .case.done { border-color:var(--accent); }
+  @media (max-width:560px) { .imgs { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ExplainMed: Grad-CAM plausibility rating</h1>
+  <input id="rater" placeholder="Your rater ID" aria-label="Rater ID" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
+  <span class="progress" id="progress"></span>
+  <button class="primary" id="dl">Download CSV</button>
+</header>
+<main>
+  <details class="rubric" open>
+    <summary><strong>Instructions and rubric</strong></summary>
+    <p>Each case shows a chest radiograph (left) and the model's Grad-CAM attention for <em>pneumonia</em> (right; red = most influential). You are not told the diagnosis or the model's answer. Judge only <strong>where the model is looking</strong>, choose one category, and tick any non-lung structures that attract attention. Your progress is saved in this browser.</p>
+    <ul id="rubric"></ul>
+  </details>
+  <div id="cases"></div>
+</main>
+<script>
+const CASES = __CASES__;
+const RUBRIC = __RUBRIC__;
+const FEATURES = __FEATURES__;
+const KEY = "explainmed-ratings-v1";
+let state = {};
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+document.getElementById("rubric").innerHTML =
+  Object.entries(RUBRIC).map(([k, v]) => `<li><strong>${k}</strong>: ${esc(v)}</li>`).join("");
+const rater = document.getElementById("rater");
+rater.value = state.__rater || "";
+rater.addEventListener("input", () => { state.__rater = rater.value; save(); });
+
+const root = document.getElementById("cases");
+CASES.forEach((c, i) => {
+  const s = state[c.case] || {rating: "", features: [], note: ""};
+  const el = document.createElement("section");
+  el.className = "case" + (s.rating ? " done" : "");
+  el.innerHTML = `
+    <h2>${i + 1} / ${CASES.length} · ${c.case}</h2>
+    <div class="imgs">
+      <figure style="margin:0"><img alt="Radiograph" src="data:image/jpeg;base64,${c.raw}"><figcaption>Radiograph</figcaption></figure>
+      <figure style="margin:0"><img alt="Grad-CAM overlay" src="data:image/jpeg;base64,${c.cam}"><figcaption>Grad-CAM attention</figcaption></figure>
+    </div>
+    <div class="opts">${Object.entries(RUBRIC).map(([k, v]) =>
+      `<label><input type="radio" name="${c.case}" value="${k}" ${s.rating === k ? "checked" : ""}><span><strong>${k}</strong> ${esc(v.split(":")[0])}</span></label>`).join("")}</div>
+    <div class="feats">${FEATURES.map(f =>
+      `<label><input type="checkbox" value="${esc(f)}" ${s.features.includes(f) ? "checked" : ""}> ${esc(f)}</label>`).join("")}</div>
+    <textarea rows="1" placeholder="Optional note">${esc(s.note)}</textarea>`;
+  const upd = () => {
+    const r = el.querySelector("input[type=radio]:checked");
+    state[c.case] = {
+      rating: r ? r.value : "",
+      features: [...el.querySelectorAll("input[type=checkbox]:checked")].map(x => x.value),
+      note: el.querySelector("textarea").value,
+    };
+    el.classList.toggle("done", !!state[c.case].rating);
+    save(); progress();
+  };
+  el.addEventListener("change", upd);
+  el.querySelector("textarea").addEventListener("input", upd);
+  root.appendChild(el);
+});
+
+function progress() {
+  const n = CASES.filter(c => state[c.case] && state[c.case].rating).length;
+  document.getElementById("progress").textContent = `${n} / ${CASES.length} rated`;
+}
+progress();
+
+document.getElementById("dl").addEventListener("click", () => {
+  const q = v => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [["case", "rater", "rating", "features", "note"].join(",")];
+  CASES.forEach(c => {
+    const s = state[c.case] || {rating: "", features: [], note: ""};
+    rows.push([c.case, q(state.__rater || ""), s.rating, q(s.features.join("; ")), q(s.note)].join(","));
+  });
+  const blob = new Blob([rows.join("\n")], {type: "text/csv"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ratings_${(state.__rater || "rater").replace(/\W+/g, "_")}.csv`;
+  a.click();
+});
+</script>
+</body>
+</html>

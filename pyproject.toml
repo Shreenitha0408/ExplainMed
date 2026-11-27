@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "explainmed"
+version = "0.1.0"
+description = "An explainability audit of a chest X-ray pneumonia classifier: Grad-CAM localisation, shortcut probes and sanity checks."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "torch>=2.2",
+  "torchvision>=0.17",
+  "timm>=1.0",
+  "grad-cam>=1.5",
+  "torchxrayvision>=1.2",
+  "scikit-learn>=1.3",
+  "pandas>=2.0",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.8",
+  "pydicom>=2.4",
+  "matplotlib>=3.8",
+  "pyyaml>=6.0",
+  "pyarrow>=14",
+]
+
+[project.optional-dependencies]
+app = ["gradio>=4.0"]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

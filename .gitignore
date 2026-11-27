@@ -1,0 +1,15 @@
+# data and large artefacts (never commit medical images)
+data/
+runs/
+*.log
+*.pt
+*.npz
+*.npy
+reports/**/per_image.csv
+reports/**/external_per_image.csv
+reports/**/rater_key.csv
+reports/**/rating_sheet.html
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/

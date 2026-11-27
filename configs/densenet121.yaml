@@ -1,0 +1,16 @@
+# Main experiment: DenseNet-121 (the CheXNet backbone) on RSNA Pneumonia.
+data_dir: data/rsna256
+out_dir: runs/densenet121
+arch: densenet121
+pretrained: true
+img_size: 224
+batch_size: 32
+epochs: 5            # CPU budget used for the reported run; use 10–15 on a GPU
+lr: 3.0e-4
+weight_decay: 1.0e-4
+warmup_epochs: 0.25
+num_workers: 0       # images are cached in RAM; raise on a GPU box if the GPU starves
+seed: 42
+# Partial fine-tuning: the stem and first two dense blocks keep their ImageNet weights.
+# Cuts CPU step time ~2x; set to [] for full fine-tuning on a GPU.
+freeze: [conv0, norm0, denseblock1, transition1, denseblock2, transition2]
