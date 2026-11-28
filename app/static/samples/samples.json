@@ -1,0 +1,20 @@
+[
+ {
+  "file": "sample_1.jpg",
+  "title": "Paediatric CXR #1",
+  "label": "Pneumonia",
+  "source": "Kermany et al. 2018 \u00b7 CC BY 4.0"
+ },
+ {
+  "file": "sample_2.jpg",
+  "title": "Paediatric CXR #2",
+  "label": "Pneumonia",
+  "source": "Kermany et al. 2018 \u00b7 CC BY 4.0"
+ },
+ {
+  "file": "sample_3.jpg",
+  "title": "Paediatric CXR #3",
+  "label": "Normal",
+  "source": "Kermany et al. 2018 \u00b7 CC BY 4.0"
+ }
+]

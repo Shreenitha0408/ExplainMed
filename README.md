@@ -68,7 +68,8 @@ src/explainmed/
   external.py                external validation + attention under shift
   figures.py                 all figures in reports/
   rater.py                   blinded HTML rating sheet + Cohen's κ for manual review
-app/app.py                   Gradio demo (upload X-ray → probability, Grad-CAM, lung-attention share)
+app/server.py + app/static/  ExplainMed Viewer: FastAPI backend + clinical-style web frontend
+app/app.py                   minimal Gradio demo
 notebooks/kaggle_gpu.ipynb   one-click full GPU reproduction on Kaggle
 reports/densenet121/         metrics JSONs and figures for the reported run
 tests/                       unit tests for the metrics (run in CI)
@@ -78,11 +79,20 @@ tests/                       unit tests for the metrics (run in CI)
 
 You can run ExplainMed in three ways, from fastest to most complete.
 
-### Option A: the demo only (about 5 minutes, any laptop, no GPU)
+### Option A: the ExplainMed Viewer (about 5 minutes, any laptop, no GPU)
 
-> **Use Python 3.11 or 3.12.** Brand-new Python releases (3.14 or later) often have no pre-built wheels yet for dependencies such as scikit-image. pip then tries to compile them from source, which fails on most Windows machines.
+<p align="center"><img src="docs/viewer.png" width="900" alt="ExplainMed Viewer: a correct pneumonia prediction whose evidence lies outside the lungs is flagged for caution"></p>
 
-You need the trained checkpoint `best.pt` (about 28 MB). Either use the copy from the reported run, or train your own with option B or C.
+The Viewer is a clinical-style web app. It has:
+
+- **Input:** drag-and-drop DICOM, PNG or JPG files. Acquisition view, sex and age are read from DICOM headers.
+- **Image tools:** Grad-CAM and Grad-CAM++ overlays, lung outline, peak-evidence marker, window and invert controls, zoom and pan.
+- **An *Explanation quality* check:** whether the evidence lies inside the lungs, relative to chance.
+- **View-specific operating characteristics** taken from the audit (AP vs PA).
+- **Validated performance** with confidence intervals, and a model card.
+- **Outputs:** a session worklist, a printable A4 report and PNG export.
+
+> **Use Python 3.11 or 3.12.** Brand-new Python releases often have no pre-built wheels yet for dependencies such as scikit-image. pip then tries to compile them from source, which fails on most Windows machines.
 
 ```bash
 git clone https://github.com/Shreenitha0408/ExplainMed.git
@@ -90,10 +100,12 @@ cd ExplainMed
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[app]"
 mkdir -p runs/densenet121        # put best.pt in this folder
-python app/app.py --ckpt runs/densenet121/best.pt
+python app/server.py --ckpt runs/densenet121/best.pt
 ```
 
-Open the local URL it prints (usually http://127.0.0.1:7860) and upload a frontal chest X-ray (PNG or JPG). The first run downloads the ImageNet weights and the lung segmenter (about 300 MB).
+Your browser opens at http://127.0.0.1:8000. Try the three built-in sample cases or drop your own radiograph. The first start downloads the ImageNet weights and the lung segmenter (about 300 MB). Keyboard shortcuts: `1`/`2`/`3` switch the overlay, `L` toggles the lungs, `P` the peak marker, `I` invert, `+`/`−`/`0` zoom. The API is documented at `/api/docs`.
+
+The simpler Gradio demo is still available: `python app/app.py --ckpt runs/densenet121/best.pt` (add `--share` on Colab).
 
 ### Option B: the full pipeline on Kaggle (recommended, free GPU, nothing to install)
 
