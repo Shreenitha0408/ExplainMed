@@ -117,6 +117,8 @@ bash scripts/run_all.sh rsna           # on CPU: LUNG_MAX=1500 bash scripts/run_
 pytest -q                              # unit tests
 ```
 
+On **Windows PowerShell**, use `.\scripts\run_all.ps1 -RsnaDir .\rsna` (add `-LungMax 1500` on a CPU) instead of `bash scripts/run_all.sh`.
+
 The pipeline runs these steps in order. Each one can also be run on its own, as listed in `scripts/run_all.sh`:
 
 | Step | Command | Output |
