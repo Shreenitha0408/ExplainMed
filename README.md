@@ -74,27 +74,63 @@ reports/densenet121/         metrics JSONs and figures for the reported run
 tests/                       unit tests for the metrics (run in CI)
 ```
 
-## Reproduce
+## How to run it
+
+You can run ExplainMed in three ways, from fastest to most complete.
+
+### Option A: the demo only (about 5 minutes, any laptop, no GPU)
+
+You need the trained checkpoint `best.pt` (about 28 MB). Either use the copy from the reported run, or train your own with option B or C.
 
 ```bash
-pip install -e ".[dev,app]"
-```
-
-Download the [RSNA Pneumonia Detection Challenge](https://www.kaggle.com/competitions/rsna-pneumonia-detection-challenge) data (accept the competition rules), then run:
-
-```bash
-bash scripts/run_all.sh /path/to/rsna-pneumonia-detection-challenge
-```
-
-To run on a free GPU instead, open `notebooks/kaggle_gpu.ipynb` in Kaggle with the competition data attached. It uses full fine-tuning for 15 epochs, with lung analysis on every test image.
-
-To try the demo:
-
-```bash
+git clone https://github.com/Shreenitha0408/ExplainMed.git
+cd ExplainMed
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[app]"
+mkdir -p runs/densenet121        # put best.pt in this folder
 python app/app.py --ckpt runs/densenet121/best.pt
 ```
 
-### How the reported run was produced
+Open the local URL it prints (usually http://127.0.0.1:7860) and upload a frontal chest X-ray (PNG or JPG). The first run downloads the ImageNet weights and the lung segmenter (about 300 MB).
+
+### Option B: the full pipeline on Kaggle (recommended, free GPU, nothing to install)
+
+1. Sign in at kaggle.com and open the [RSNA Pneumonia Detection Challenge](https://www.kaggle.com/competitions/rsna-pneumonia-detection-challenge) page. Click **Join competition / I understand and accept** so you are allowed to use the data.
+2. **Create → New Notebook**, then **File → Import Notebook** and upload `notebooks/kaggle_gpu.ipynb` from this repo.
+3. In the right-hand panel:
+   - **Add Input** → search "rsna-pneumonia-detection-challenge" → add it.
+   - **Settings → Accelerator → GPU** (P100 or T4).
+   - **Settings → Internet → On**. Phone verification is needed once.
+4. **Run All.** It takes about 1.5–2 hours and produces every metric, every figure and the 200-case rating sheet.
+5. Download the results from the **Output** panel: the `reports/densenet121_gpu/` folder and `runs/densenet121_gpu/best.pt`.
+
+### Option C: the full pipeline on your own machine
+
+This needs about 10 GB of disk; an NVIDIA GPU is strongly recommended. On a CPU the full run takes about 3–4 hours.
+
+```bash
+pip install -e ".[dev,app]"
+pip install kaggle                     # then put your Kaggle API token in ~/.kaggle/kaggle.json
+kaggle competitions download -c rsna-pneumonia-detection-challenge
+unzip -q rsna-pneumonia-detection-challenge.zip -d rsna
+bash scripts/run_all.sh rsna           # on CPU: LUNG_MAX=1500 bash scripts/run_all.sh rsna
+pytest -q                              # unit tests
+```
+
+The pipeline runs these steps in order. Each one can also be run on its own, as listed in `scripts/run_all.sh`:
+
+| Step | Command | Output |
+|---|---|---|
+| 1 | `scripts/prepare_rsna.py`, `scripts/prepare_kermany.py` | `data/` |
+| 2 | `python -m explainmed.train` | `runs/densenet121/best.pt` |
+| 3 | `python -m explainmed.audit` | `metrics.json`, `localisation.json`, `anatomy.json` |
+| 4 | `python -m explainmed.shortcuts` | `shortcuts.json` |
+| 5 | `python -m explainmed.sanity` | `sanity.json` |
+| 6 | `python -m explainmed.external` | `external.json` |
+| 7 | `python -m explainmed.figures` | `figures/*.png` |
+| 8 | `python -m explainmed.rater build` | `rating_sheet.html` |
+
+## How the reported run was produced
 
 The results above come from a **CPU-only run** (4 cores):
 
