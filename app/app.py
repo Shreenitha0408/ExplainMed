@@ -73,6 +73,7 @@ if __name__ == "__main__":
     ap.add_argument("--ckpt", default="runs/densenet121/best.pt")
     ap.add_argument("--metrics", default="reports/densenet121/metrics.json",
                     help="read the validation-chosen threshold from here if present")
+    ap.add_argument("--share", action="store_true", help="create a temporary public link (e.g. on Colab)")
     a = ap.parse_args()
     thr = json.loads(Path(a.metrics).read_text())["threshold_from_val"] if Path(a.metrics).exists() else None
-    make_demo(a.ckpt, thr).launch()
+    make_demo(a.ckpt, thr).launch(share=a.share)
