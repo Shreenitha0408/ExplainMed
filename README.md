@@ -80,6 +80,8 @@ You can run ExplainMed in three ways, from fastest to most complete.
 
 ### Option A: the demo only (about 5 minutes, any laptop, no GPU)
 
+> **Use Python 3.11 or 3.12.** Brand-new Python releases (3.14 or later) often have no pre-built wheels yet for dependencies such as scikit-image. pip then tries to compile them from source, which fails on most Windows machines.
+
 You need the trained checkpoint `best.pt` (about 28 MB). Either use the copy from the reported run, or train your own with option B or C.
 
 ```bash
